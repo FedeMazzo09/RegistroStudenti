@@ -1,21 +1,43 @@
-const express = require('express');
-const webserverapp = express()
-const port = 3000
 
-webserverapp.get('/', (req, res) => {
-  console.log("Arrivata richiesta, la stampo")
-  console.log(req.rawHeaders[31])
-  console.log(req.query.classe.toString())
-  //res.send('Sei su:' + req.rawHeaders[31])
-  if (req.rawHeaders[31] == '"Windows"'){
-    res.send("Sei poverello")
-  }else if (req.rawHeaders[31] == '"iOS"') {
-    res.send("Sei riccooooo")
-  }else{
-    res.send("Sei dadi")
-  }
-})
+require("dotenv").config();
 
-webserverapp.listen(port, () => {
-  console.log(`Example app listening on port ${port}`)
-})
+const express = require("express");
+const mysql = require("mysql2/promise");
+
+const app = express();
+const PORT = 3000;
+
+app.get("/", async (req, res) => {
+    let connection;
+
+    try {
+        connection = await mysql.createConnection({
+            host: process.env.DB_HOST,
+            port: Number(process.env.DB_PORT),
+            user: process.env.DB_USER,
+            password: process.env.DB_PASSWORD,
+            database: process.env.DB_NAME
+        });
+
+        const [studenti] = await connection.execute(
+            "SELECT id, nome, cognome, classe FROM studenti ORDER BY id"
+        );
+
+        res.json(studenti);
+
+    } catch (errore) {
+        console.error(errore);
+        res.status(500).json({
+            errore: "Errore durante il recupero degli studenti"
+        });
+
+    } finally {
+        if (connection) {
+            await connection.end();
+        }
+    }
+});
+
+app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Server attivo sulla porta ${PORT}`);
+});
