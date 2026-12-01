@@ -18,9 +18,27 @@ app.get("/", async (req, res) => {
             database: process.env.DB_NAME
         });
 
-        const [studenti] = await connessione.query(
-            "SELECT * FROM studenti"
-        );
+        const classe = req.query.classe;
+
+        let studenti;
+
+        if (classe) {
+
+            const [risultato] = await connessione.query(
+                "SELECT * FROM studenti WHERE classe = ?",
+                [classe]
+            );
+
+            studenti = risultato;
+
+        } else {
+
+            const [risultato] = await connessione.query(
+                "SELECT * FROM studenti"
+            );
+
+            studenti = risultato;
+        }
 
         res.json(studenti);
 
